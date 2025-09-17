@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<title>键盘维修登记｜微信版</title>
+	<style>
+		:root { --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; --primary:#07c160; --bg:#f8f8f8; }
+		* { box-sizing: border-box; }
+		body { margin:0; padding:0; font-family: var(--font); background: var(--bg); color:#191919; line-height:1.4; }
+		.header { background: var(--primary); color: #fff; padding: 12px 16px; text-align: center; }
+		.header h1 { margin:0; font-size:18px; font-weight:500; }
+		.container { padding: 16px; }
+		.form-group { margin-bottom: 16px; }
+		.form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #576b95; }
+		.form-group input, .form-group select, .form-group textarea { 
+			width: 100%; padding: 12px; border: 1px solid #e5e5e5; border-radius: 8px; 
+			font-size: 16px; background: #fff; -webkit-appearance: none;
+		}
+		.form-group textarea { resize: vertical; min-height: 80px; }
+		.form-row { display: flex; gap: 12px; }
+		.form-row .form-group { flex: 1; }
+		.btn { 
+			width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; 
+			border-radius: 8px; font-size: 16px; font-weight: 500; cursor: pointer;
+			margin: 8px 0;
+		}
+		.btn:active { background: #06ad56; }
+		.btn.secondary { background: #f2f2f2; color: #666; }
+		.btn.secondary:active { background: #e6e6e6; }
+		.result { 
+			margin-top: 16px; padding: 12px; background: #fff; border-radius: 8px; 
+			white-space: pre-wrap; font-size: 14px; display: none;
+			border: 1px solid #e5e5e5;
+		}
+		.note { font-size: 12px; color: #999; margin-top: 12px; line-height: 1.3; }
+		.wechat-tip { 
+			background: #fff; margin: 16px 0; padding: 12px; border-radius: 8px;
+			border-left: 3px solid var(--primary);
+		}
+		.wechat-tip .tip-title { color: var(--primary); font-weight: 500; margin-bottom: 4px; }
+		.wechat-tip .tip-content { font-size: 13px; color: #666; }
+	</style>
+</head>
+<body>
+	<div class="header">
+		<h1>🛠️ 键盘维修登记</h1>
+	</div>
+	
+	<div class="container">
+		<div class="wechat-tip">
+			<div class="tip-title">💡 微信使用说明</div>
+			<div class="tip-content">填写完成后点击"生成登记信息"，可一键复制到微信发送给客服</div>
+		</div>
+
+		<form id="form">
+			<div class="form-row">
+				<div class="form-group">
+					<label for="name">👤 姓名</label>
+					<input id="name" placeholder="请输入姓名" required />
+				</div>
+				<div class="form-group">
+					<label for="contact">📱 联系方式</label>
+					<input id="contact" placeholder="微信号/手机号" required />
+				</div>
+			</div>
+
+			<div class="form-group">
+				<label for="service">🔧 服务类型</label>
+				<select id="service">
+					<option>基础保养</option>
+					<option>深度翻新</option>
+					<option>故障检修</option>
+					<option>鼠标维修</option>
+					<option>笔记本维护</option>
+					<option>手机贴膜</option>
+					<option>3D打印（现有模型）</option>
+					<option>3D打印（需建模）</option>
+				</select>
+			</div>
+
+			<div class="form-group">
+				<label for="keyboard">⌨️ 设备信息</label>
+				<input id="keyboard" placeholder="品牌型号/配列/轴体或具体设备信息" />
+			</div>
+
+			<div class="form-group">
+				<label for="issue">📝 问题描述</label>
+				<textarea id="issue" placeholder="详细描述问题或需求，如：空格键有杂音、需要深度清洁、打印支架等"></textarea>
+			</div>
+
+			<div class="form-row">
+				<div class="form-group">
+					<label for="budget">💰 预算</label>
+					<input id="budget" placeholder="如：100-200" />
+				</div>
+				<div class="form-group">
+					<label for="delivery">🚚 方式</label>
+					<select id="delivery">
+						<option>到店</option>
+						<option>寄修/邮寄</option>
+					</select>
+				</div>
+			</div>
+
+			<div class="form-row">
+				<div class="form-group">
+					<label for="priority">⚡ 优先级</label>
+					<select id="priority">
+						<option>一般</option>
+						<option>较急</option>
+						<option>加急</option>
+					</select>
+				</div>
+				<div class="form-group">
+					<label for="ref">🎁 来源</label>
+					<input id="ref" placeholder="朋友推荐/群名等" />
+				</div>
+			</div>
+
+			<button type="button" class="btn" onclick="generate()">📋 生成登记信息</button>
+			<button type="button" class="btn secondary" onclick="clearForm()">🔄 清空重填</button>
+		</form>
+
+		<div id="result" class="result"></div>
+		
+		<p class="note">
+			🔒 隐私保护：信息仅用于维修服务登记，不会上传至服务器<br>
+			📲 生成的信息已自动复制，可直接粘贴到微信发送
+		</p>
+	</div>
+
+	<script>
+	// 页面加载时设置今天日期（隐藏字段）
+	const today = new Date().toISOString().split('T')[0];
+	
+	function generate() {
+		const s = (id) => document.getElementById(id).value.trim();
+		const data = {
+			姓名: s('name'), 联系: s('contact'), 服务类型: s('service'),
+			设备: s('keyboard'), 描述: s('issue'), 预算: s('budget'), 
+			方式: s('delivery'), 优先级: s('priority'), 来源: s('ref')
+		};
+		
+		if (!data.姓名 || !data.联系) { 
+			alert('请至少填写姓名和联系方式 😊'); 
+			return; 
+		}
+		
+		const lines = [
+			'🛠️【维修登记信息】',
+			`👤 姓名：${data.姓名}`,
+			`📱 联系：${data.联系}`,
+			`🔧 服务：${data.服务类型}`,
+			`📅 日期：${today}`,
+			`⌨️ 设备：${data.设备 || '待确认'}`,
+			`📝 问题：${data.描述 || '待沟通'}`,
+			`💰 预算：¥${data.预算 || '面议'}`,
+			`🚚 方式：${data.方式}`,
+			`⚡ 优先：${data.优先级}`,
+			`🎁 来源：${data.来源 || '直接咨询'}`,
+			'',
+			'✅ 信息已登记，请等待客服联系',
+			'🔄 如需修改请重新填写'
+		].join('\n');
+		
+		const result = document.getElementById('result');
+		result.style.display = 'block';
+		result.textContent = lines;
+		
+		// 复制到剪贴板
+		if (navigator.clipboard) {
+			navigator.clipboard.writeText(lines).then(() => {
+				// 显示复制成功提示
+				const btn = event.target;
+				const originalText = btn.textContent;
+				btn.textContent = '✅ 已复制到剪贴板';
+				btn.style.background = '#06ad56';
+				setTimeout(() => {
+					btn.textContent = originalText;
+					btn.style.background = '';
+				}, 2000);
+			}).catch(() => {
+				alert('请手动复制上方信息发送给客服');
+			});
+		}
+		
+		// 滚动到结果区域
+		result.scrollIntoView({ behavior: 'smooth' });
+	}
+	
+	function clearForm() {
+		if (confirm('确定要清空所有内容重新填写吗？')) {
+			document.getElementById('form').reset();
+			document.getElementById('result').style.display = 'none';
+		}
+	}
+	
+	// 微信环境优化
+	if (typeof WeixinJSBridge !== 'undefined') {
+		// 微信内置浏览器环境
+		document.addEventListener('DOMContentLoaded', function() {
+			// 防止微信调整字体大小
+			if (typeof WeixinJSBridge == "object" && typeof WeixinJSBridge.invoke == "function") {
+				WeixinJSBridge.invoke('setFontSizeCallback', { 'fontSize': 0 });
+				WeixinJSBridge.on('menu:setfont', function() {
+					WeixinJSBridge.invoke('setFontSizeCallback', { 'fontSize': 0 });
+				});
+			}
+		});
+	}
+	</script>
+</body>
+</html>
